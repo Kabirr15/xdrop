@@ -78,7 +78,7 @@ export function Snowfall() {
   ) : null;
 }
 
-export function PublishTicket({ title }) {
+export function PublishTicket({ title, onDismiss }) {
   const dialog = useRef(null);
   const dragStart = useRef(null);
   const [torn, setTorn] = useState(false);
@@ -102,6 +102,9 @@ export function PublishTicket({ title }) {
   return (
     <dialog
       ref={dialog}
+      onClose={(event) => {
+        if (!event.currentTarget.open) onDismiss();
+      }}
       className="receipt-dialog"
       aria-labelledby="receipt-heading"
     >

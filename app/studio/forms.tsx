@@ -29,6 +29,7 @@ export function PublishForm() {
   const [state, submit, busy] = useActionState(publishResource, {});
   const [kind, setKind] = useState("file");
   const [tooLarge, setTooLarge] = useState(false);
+  const [dismissedReceipt, setDismissedReceipt] = useState<string>();
   return (
     <>
       <form
@@ -126,7 +127,13 @@ export function PublishForm() {
         <button className="primary" disabled={busy || tooLarge}>
           {busy ? "Publishing…" : "Publish resource"}
         </button>
-        {state.slug && <PublishTicket key={state.slug} title={state.title} />}
+        {state.slug && state.slug !== dismissedReceipt && (
+          <PublishTicket
+            key={state.slug}
+            title={state.title}
+            onDismiss={() => setDismissedReceipt(state.slug)}
+          />
+        )}
         {state.slug && <PublishedLink key={state.slug} slug={state.slug} />}
       </form>
       <form action={logout}>
