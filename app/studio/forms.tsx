@@ -41,7 +41,7 @@ export function PublishForm() {
         className="studio-form"
       >
         <label>
-          1. X post link
+          1. Post link from X (formerly Twitter)
           <input
             name="post"
             placeholder="https://x.com/you/status/…"
@@ -161,7 +161,7 @@ function PublishedLink({ slug }: { slug: string }) {
     <div>
       <p role="status">
         <strong>Your resource has been published.</strong> Visitors can paste
-        the X link on the homepage.
+        the post link on the homepage.
       </p>
       <div className="publication-links">
         <Link href={href}>Open resource ↗</Link>

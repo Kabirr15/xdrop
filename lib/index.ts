@@ -1,5 +1,6 @@
 import type { Kit, Profile } from "./catalog";
-export const invalid = "That doesn’t look like an X post link.";
+export const invalid =
+  "That doesn’t look like a post link from X (formerly Twitter).";
 export const unavailable = "This kit is unavailable right now.";
 const hosts = [
   "x.com",
@@ -12,7 +13,7 @@ export function parsePost(value: unknown) {
   if (typeof value !== "string" || value.length > 2048)
     return { error: invalid };
   const raw = value.trim();
-  if (!raw) return { error: "Paste the X post link first." };
+  if (!raw) return { error: "Paste the post link first." };
   if (/[\s\\]/.test(raw)) return { error: invalid };
   const address = /^https?:\/\//i.test(raw) ? raw : "https://" + raw;
   try {
@@ -27,7 +28,8 @@ export function parsePost(value: unknown) {
       return { error: invalid };
     if (u.hostname === "t.co")
       return {
-        error: "Open the short link on X, then copy the full post link.",
+        error:
+          "Open the short link on X (formerly Twitter), then copy the full post link.",
       };
     if (
       !hosts.includes(u.hostname) ||

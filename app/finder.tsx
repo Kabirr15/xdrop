@@ -37,7 +37,7 @@ export default function Finder() {
     const url = input.current!.value;
     if (!url.trim()) {
       input.current!.focus();
-      message("Paste the X post link first.");
+      message("Paste the post link first.");
       return;
     }
     loading(true);
@@ -71,7 +71,7 @@ export default function Finder() {
   return (
     <>
       <form onSubmit={find} className="finder">
-        <label htmlFor="post">X post link</label>
+        <label htmlFor="post">Post link</label>
         <div className="field">
           <svg
             width="20"
@@ -101,7 +101,7 @@ export default function Finder() {
             Paste
           </button>
         </div>
-        <small id="hint">On X, tap Share → Copy link.</small>
+        <small id="hint">On X (formerly Twitter), tap Share → Copy link.</small>
         <button className="primary" aria-disabled={busy}>
           {busy ? (
             "Finding your kit…"

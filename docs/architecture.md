@@ -24,7 +24,7 @@ flowchart LR
 |---|---|
 | [app/layout.tsx](../app/layout.tsx), [app/page.tsx](../app/page.tsx) | Site metadata, shared visual layout, and the visitor homepage. |
 | [lib/catalog.ts](../lib/catalog.ts), [lib/server.ts](../lib/server.ts) | Branding, creator profile, and a small optional code-defined catalog. The example kit is development-only. |
-| [lib/index.ts](../lib/index.ts) | Post URL validation and normalization. The numeric ID stays a string, preserving precision. No request is sent to X. |
+| [lib/index.ts](../lib/index.ts) | Post URL validation and normalization. The numeric ID stays a string, preserving precision. No request is sent to X (formerly Twitter). |
 | [app/studio/page.tsx](../app/studio/page.tsx), [app/studio/forms.tsx](../app/studio/forms.tsx) | Studio login and publishing forms. The ticket is a visual receipt after the write succeeds. |
 | [lib/studio-session.ts](../lib/studio-session.ts), [app/studio/actions.ts](../app/studio/actions.ts) | Password check, cookie signing, authorization, and server-side validation of publish requests. |
 | [lib/published.ts](../lib/published.ts) | Storage, public data projection, duplicate protection, and download headers. |
@@ -35,7 +35,7 @@ flowchart LR
 
 1. **Sign in.** The server compares the studio password and issues an eight-hour, signed, HTTP-only cookie. Production cookies use HTTPS. The publish action verifies the signature and expiry on every request.
 2. **Publish.** Studio accepts one upload up to 4 MB or one HTTPS destination. The action validates the post URL and checks for an existing mapping. Uploads get unique keys under `files/`. The record under `posts/<id>.json` stores the title, description, and either the upload reference or the external URL. The record write rejects overwrites, so concurrent attempts cannot silently replace the published mapping.
-3. **Look up.** The visitor submits a supported X or Twitter post URL. The server extracts the post ID, reads the matching record by key, and falls back to the code-defined catalog if needed. The browser gets the title, description, action type, and shareable slug.
+3. **Look up.** The visitor submits a supported x.com or twitter.com post URL. The server extracts the post ID, reads the matching record by key, and falls back to the code-defined catalog if needed. The browser gets the title, description, action type, and shareable slug.
 4. **Deliver.** The browser submits that slug. The server reads the record again and responds with a file attachment or a redirect to the saved HTTPS destination. Published resources are accessible from the public route without a creator login.
 
 ## Why this stack

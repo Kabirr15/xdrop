@@ -32,7 +32,10 @@ export default async function Studio() {
         </>
       ) : (
         <>
-          <p>Sign in to upload a resource and link it to an X post.</p>
+          <p>
+            Sign in to upload a resource and link it to a post on X (formerly
+            Twitter).
+          </p>
           <LoginForm />
         </>
       )}

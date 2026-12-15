@@ -15,11 +15,13 @@ export const metadata = {
   metadataBase: new URL(origin),
   title: siteName + " · " + profile.name,
   description:
-    "Paste an X post link to get the resource shared by " + profile.name + ".",
+    "Paste a post link from X (formerly Twitter) to get the resource shared by " +
+    profile.name +
+    ".",
   openGraph: { images: ["/castle1536.webp"] },
 };
 const links = [
-  ["X", profile.x],
+  ["X (formerly Twitter)", profile.x],
   ["Instagram", profile.instagram],
 ].filter(([, url]) => url);
 export default function Layout({ children }: { children: React.ReactNode }) {

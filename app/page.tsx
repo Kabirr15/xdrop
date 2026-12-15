@@ -10,7 +10,7 @@ export default function Home() {
         {profile.intro || "The resource behind the post."}
       </p>
       <p className="visitor-instruction">
-        Paste an X post link to open its resource.
+        Paste a post link from X (formerly Twitter) to open its resource.
       </p>
       <Finder />
       <Link className="publisher-entry" href="/studio">

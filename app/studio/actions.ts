@@ -71,13 +71,13 @@ export async function publishResource(
       catalog.resolve("post-" + id) ||
       (await findPublication(id))
     )
-      return { error: "This X post already has a resource." };
+      return { error: "This post already has a resource." };
     await publish({ id, title, description }, input);
     return { slug: "post-" + id, title };
   } catch {
     return {
       error:
-        "Publishing failed. Try the X link on the homepage before retrying.",
+        "Publishing failed. Try the post link on the homepage before retrying.",
     };
   }
 }
