@@ -79,6 +79,10 @@ For local publishing, set `STUDIO_PASSWORD` in `.env.local` to a generated passw
 
 The studio requires a password. Visitors can look up posts and open published resources without signing in. Publish material you intend to make available to people who have those links.
 
+### Manage resources
+
+The Studio resource library lists resources published through Studio. Search by title, filename, or post ID. **Replace file** keeps the existing public link. **Unpublish** disables post lookup and the direct link. **Republish** restores both.
+
 ## 03 · Set up private storage on Vercel
 
 Vercel Blob is where the tool keeps uploaded files and the record that connects each post to its resource. When you publish an external link, the store keeps the mapping while the file stays with its original host. Once setup is complete, publish through the studio whenever you have a new resource. No code changes or redeployments are needed for each post.

@@ -1,9 +1,13 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { catalog } from "../../lib/server";
 import { parsePost } from "../../lib";
 import {
   findPublication,
+  PublicationConflict,
+  PublicationMissing,
+  updatePublication,
   maxFileBytes,
   publish,
   storageReady,
@@ -73,11 +77,64 @@ export async function publishResource(
     )
       return { error: "This post already has a resource." };
     await publish({ id, title, description }, input);
+    revalidatePath("/studio");
     return { slug: "post-" + id, title };
   } catch {
     return {
       error:
         "Publishing failed. Try the post link on the homepage before retrying.",
+    };
+  }
+}
+
+export async function manageResource(
+  _: { error?: string; message?: string },
+  data: FormData,
+): Promise<{ error?: string; message?: string }> {
+  if (!(await signedIn()))
+    return { error: "Your session expired. Reload and sign in again." };
+  if (!storageReady()) return { error: "Storage is unavailable." };
+  const id = data.get("id");
+  const revision = data.get("revision");
+  const intent = data.get("intent");
+  if (
+    typeof id !== "string" ||
+    typeof revision !== "string" ||
+    !revision ||
+    revision.length > 256
+  )
+    return { error: "Refresh Studio and try again." };
+
+  try {
+    let message: string;
+    if (intent === "replace") {
+      const file = data.get("file");
+      if (
+        !(file instanceof File) ||
+        file.size === 0 ||
+        file.size > maxFileBytes
+      )
+        return { error: "Choose a file up to 4 MB." };
+      await updatePublication(id, revision, { file });
+      message = "File replaced. The public link is unchanged.";
+    } else if (intent === "unpublish" || intent === "restore") {
+      const unpublished = intent === "unpublish";
+      await updatePublication(id, revision, { unpublished });
+      message = unpublished ? "Resource unpublished." : "Resource republished.";
+    } else {
+      return { error: "Choose a resource action." };
+    }
+    revalidatePath("/studio");
+    revalidatePath("/kit/post-" + id);
+    return { message };
+  } catch (error) {
+    if (error instanceof PublicationConflict)
+      return { error: "This resource changed. Refresh Studio and try again." };
+    if (error instanceof PublicationMissing)
+      return { error: "This resource is unavailable for that action." };
+    return {
+      error:
+        "Couldn’t save your change. Refresh Studio to check the current state.",
     };
   }
 }

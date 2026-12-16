@@ -1,8 +1,8 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
 import { PublishTicket } from "../../components/effects";
-import Link from "next/link";
-import { login, logout, publishResource } from "./actions";
+import { ResourceLinks } from "./resource-links";
+import { login, publishResource } from "./actions";
 
 export function LoginForm() {
   const [state, submit, busy] = useActionState(login, {});
@@ -136,40 +136,18 @@ export function PublishForm() {
         )}
         {state.slug && <PublishedLink key={state.slug} slug={state.slug} />}
       </form>
-      <form action={logout}>
-        <button className="studio-link">Sign out</button>
-      </form>
     </>
   );
 }
 
 function PublishedLink({ slug }: { slug: string }) {
-  const [copyStatus, setCopyStatus] = useState("");
-  const href = "/kit/" + slug;
-
-  async function copyLink() {
-    const url = new URL(href, window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyStatus("Link copied.");
-    } catch {
-      setCopyStatus(url);
-    }
-  }
-
   return (
     <div>
       <p role="status">
         <strong>Your resource has been published.</strong> Visitors can paste
         the post link on the homepage.
       </p>
-      <div className="publication-links">
-        <Link href={href}>Open resource ↗</Link>
-        <button className="studio-link" type="button" onClick={copyLink}>
-          Copy resource link
-        </button>
-      </div>
-      {copyStatus && <p role="status">{copyStatus}</p>}
+      <ResourceLinks slug={slug} />
     </div>
   );
 }

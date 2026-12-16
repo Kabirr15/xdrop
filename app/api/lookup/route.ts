@@ -7,6 +7,11 @@ export async function POST(req: Request) {
   const { id } = parsePost(body?.url);
   try {
     const published = id ? await findPublication(id) : null;
+    if (published?.unpublished)
+      return Response.json(
+        { error: "That resource is unavailable." },
+        { status: 404, headers },
+      );
     if (published)
       return Response.json({ kit: publicDetails(published) }, { headers });
     const { status, ...result } = catalog.lookup(body?.url);

@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 async function resolveKit(slug: string) {
   const record =
     slug.startsWith("post-") && (await findPublication(slug.slice(5)));
+  if (record && record.unpublished) return undefined;
   return record ? publicDetails(record) : catalog.resolve(slug)?.details;
 }
 type Props = { params: Promise<{ slug: string }> };
