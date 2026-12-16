@@ -18,30 +18,7 @@ I wanted to share guides, templates, and tools on X without sending the same lin
 
 XDrop is a single **Next.js App Router** app with two entry points. Creators publish and manage resources from a password-protected Studio. Readers paste a post URL from X (formerly Twitter) on the homepage or open a kit link directly. Both flows use the same post ID to find the resource.
 
-```mermaid
-flowchart TB
-    subgraph Creator["Creator"]
-        direction LR
-        Studio["Studio /studio"] --> Publish["Publish server action"]
-        Studio --> Library["Search and manage resources"]
-    end
-
-    subgraph Reader["Reader"]
-        direction LR
-        Paste["Paste a post URL from X (formerly Twitter)"] --> Lookup["POST /api/lookup"]
-        Kit["Open a shared kit link"] --> Page["/kit/post-ID"]
-        Lookup --> Open["Open resource"]
-        Page --> Open
-        Open --> Delivery["POST /api/delivery"]
-    end
-
-    Publish -->|"Write mapping and optional file"| Storage[("Private Blob in production<br/>Local files in development")]
-    Library -->|"List records and save file or visibility changes"| Storage
-    Lookup -->|"Read metadata by post ID"| Storage
-    Page -->|"Read metadata by post ID"| Storage
-    Delivery -->|"Resolve saved resource"| Storage
-    Delivery --> Result["File download or HTTPS redirect"]
-```
+![XDrop architecture showing creator publishing and visitor lookup and delivery linked by post ID to shared storage](docs/xdrop-architecture.png)
 
 | Design decision | Why |
 |---|---|

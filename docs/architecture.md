@@ -2,23 +2,7 @@
 
 XDrop is one Next.js app with two entry points. Readers use the public homepage and resource pages. The creator uses a password-protected Studio to publish, find, and manage resources. They share the same storage and post-ID parser.
 
-```mermaid
-flowchart LR
-  Creator --> Studio["/studio"]
-  Studio --> Publish["Publish server action"]
-  Publish --> Store["Private Blob or local files"]
-  Studio --> Library["Search and manage resources"]
-  Library --> Store
-  Reader --> Finder["/"]
-  Finder --> Lookup["POST /api/lookup"]
-  Lookup --> Store
-  Reader --> Kit["/kit/post-ID"]
-  Kit --> Store
-  Finder --> Delivery["POST /api/delivery"]
-  Kit --> Delivery
-  Delivery --> Store
-  Delivery --> Result["Download or HTTPS redirect"]
-```
+![XDrop architecture showing creator publishing and visitor lookup and delivery linked by post ID to shared storage](xdrop-architecture.png)
 
 ## Read the code in this order
 
