@@ -16,13 +16,14 @@ I wanted to share guides, templates, and tools on X without sending the same lin
 
 ## Architecture
 
-XDrop is a single **Next.js App Router** app with two entry points. Creators publish from a password-protected Studio. Readers paste a post URL from X (formerly Twitter) on the homepage or open a kit link directly. Both flows use the same post ID to find the resource.
+XDrop is a single **Next.js App Router** app with two entry points. Creators publish and manage resources from a password-protected Studio. Readers paste a post URL from X (formerly Twitter) on the homepage or open a kit link directly. Both flows use the same post ID to find the resource.
 
 ```mermaid
 flowchart TB
     subgraph Creator["Creator"]
         direction LR
         Studio["Studio /studio"] --> Publish["Publish server action"]
+        Studio --> Library["Search and manage resources"]
     end
 
     subgraph Reader["Reader"]
@@ -35,6 +36,7 @@ flowchart TB
     end
 
     Publish -->|"Write mapping and optional file"| Storage[("Private Blob in production<br/>Local files in development")]
+    Library -->|"List records and save file or visibility changes"| Storage
     Lookup -->|"Read metadata by post ID"| Storage
     Page -->|"Read metadata by post ID"| Storage
     Delivery -->|"Resolve saved resource"| Storage
@@ -48,7 +50,7 @@ flowchart TB
 | **Store one record per post** | The current workflow needs a direct lookup by ID. A JSON object holds the title, description, and file reference or external URL. Uploaded files have separate keys. This keeps the data model small without a separate database. [Storage code](lib/published.ts) |
 | **Separate lookup from delivery** | Lookup returns public metadata. Delivery resolves the stored destination on the server and streams the file or redirects. The storage credential stays server-side. [Lookup route](app/api/lookup/route.ts) · [Delivery route](app/api/delivery/route.ts) |
 
-The current design serves one creator and one resource per post. Search across resources, edit history, or multiple creator accounts would be reasons to add a database and expand the account model. [Full code walkthrough](docs/architecture.md)
+The current design serves one creator and one resource per post. Studio searches the catalog it loads from storage. A large catalog, edit history, or multiple creator accounts would be reasons to revisit the data model. [Full code walkthrough](docs/architecture.md)
 
 ## Make it yours
 
@@ -81,7 +83,13 @@ The studio requires a password. Visitors can look up posts and open published re
 
 ### Manage resources
 
-The Studio resource library lists resources published through Studio. Search by title, filename, or post ID. **Replace file** keeps the existing public link. **Unpublish** disables post lookup and the direct link. **Republish** restores both.
+The **Resource library** lists records published through Studio. Search by title, description, filename or destination domain, and post ID. Use **Open** to check the public page or **Copy link** to share it.
+
+- **Replace file** uploads a new file for an existing resource. Its post mapping and public URL stay the same.
+- **Unpublish** blocks the post lookup, direct resource page, and download. Studio keeps the record and current file in private storage.
+- **Republish** restores public access through the same post URL and direct link.
+
+The 4 MB upload limit also applies to replacements.
 
 ## 03 · Set up private storage on Vercel
 
@@ -91,7 +99,7 @@ Private means that your site’s server needs a credential to read or write stor
 
 1. Import the GitHub repository into Vercel using the Next.js preset.
 2. From your Vercel project, open **Storage**, choose **Blob**, and select **Private**. Connect the store to the project’s Production environment. Check **Settings → Environment Variables** for the linked `BLOB_READ_WRITE_TOKEN`.
-3. Add a strong, unique `STUDIO_PASSWORD` of at least 16 characters. This is the password you enter at `/studio`. Set `SITE_URL` to the public HTTPS origin for link previews.
+3. Add a strong, unique `STUDIO_PASSWORD` of at least 16 characters. This is the password you enter at `/studio`. Set `SITE_URL` to the public HTTPS origin for link previews. The live Studio uses the Production password. Your local preview uses `.env.local`. Redeploy after changing the Production environment values.
 4. Deploy manually. Open `/studio` on the deployed domain, publish one test resource, then verify it from a signed-out window. Local uploads stay in `.studio-data/` on your computer, so publish any resources you want live through the deployed studio.
 
 The studio accepts files up to 4 MB. Use an HTTPS link for larger resources. [Vercel server upload limits](https://vercel.com/docs/vercel-blob/server-upload)
@@ -112,6 +120,8 @@ npm run build
 ```
 
 The browser smoke test uses Chrome. Start `npm run dev -- -p 3010`, then run `node review.mjs` in another terminal.
+
+The resource library was also verified on the live Vercel deployment. Signed-out requests downloaded the replacement file byte for byte at the same URL, lost access after unpublishing, and regained access after republishing.
 
 ## License
 
