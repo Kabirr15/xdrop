@@ -1,7 +1,7 @@
 import "server-only";
 import { BlobPreconditionFailedError, del, get, list, put } from "@vercel/blob";
 import { createHash, randomUUID } from "node:crypto";
-import { readFileSync, renameSync } from "node:fs";
+import { readFileSync, renameSync, unlinkSync } from "node:fs";
 import {
   link,
   mkdir,
@@ -19,6 +19,7 @@ type PublicationInput = { id: string; title: string; description: string };
 export type Publication = PublicationInput & {
   resource: Resource;
   unpublished?: boolean;
+  deletionId?: string;
   updatedAt?: string;
 };
 
@@ -29,6 +30,7 @@ export type LibraryEntry = {
   source: string;
   kind: "file" | "external";
   unpublished: boolean;
+  deleting: boolean;
   updatedAt?: string;
   revision: string;
 };
@@ -155,6 +157,7 @@ export async function listPublications(): Promise<LibraryEntry[]> {
           updatedAt,
           revision,
           unpublished: record.unpublished === true,
+          deleting: !!record.deletionId,
           kind: "url" in resource ? "external" : "file",
           source:
             "url" in resource
@@ -214,12 +217,18 @@ async function upload(file: File): Promise<UploadedFile> {
   return { key, filename: file.name.replace(/[\\/]/g, "_").slice(0, 160) };
 }
 
-async function discardFile(file: UploadedFile) {
+async function removeFile(file: UploadedFile) {
   const credential = token();
   const removal = credential
     ? del(file.key, { token: credential })
     : unlink(path.join(root, file.key));
-  await removal.catch(() => {});
+  await removal.catch((error) => {
+    if (!hasCode(error, "ENOENT")) throw error;
+  });
+}
+
+async function discardFile(file: UploadedFile) {
+  await removeFile(file).catch(() => {});
 }
 
 async function save(
@@ -269,6 +278,7 @@ export async function updatePublication(
   const current = await readPublication(id);
   if (!current) throw new PublicationMissing();
   if (current.revision !== revision) throw new PublicationConflict();
+  if (current.record.deletionId) throw new PublicationMissing();
   const record = { ...current.record, updatedAt: new Date().toISOString() };
 
   if ("unpublished" in change) {
@@ -281,6 +291,42 @@ export async function updatePublication(
   const resource = await upload(change.file);
   await save({ ...record, resource }, revision, resource);
   await discardFile(previous);
+}
+
+export async function deletePublication(id: string, revision: string) {
+  let current = await readPublication(id);
+  if (!current) throw new PublicationMissing();
+  if (current.revision !== revision) throw new PublicationConflict();
+  if (current.record.unpublished !== true) throw new PublicationMissing();
+
+  // Lock out republishing before removing the upload. A failed cleanup can be retried.
+  if (!current.record.deletionId) {
+    const deletionId = randomUUID();
+    await save({ ...current.record, deletionId }, revision);
+    current = await readPublication(id);
+    if (!current || current.record.deletionId !== deletionId)
+      throw new PublicationConflict();
+  }
+  if ("key" in current.record.resource) await removeFile(current.record.resource);
+
+  const key = recordKey(id);
+  const credential = token();
+  try {
+    if (credential) {
+      await del(key, { token: credential, ifMatch: current.revision });
+    } else {
+      const filename = path.join(root, key);
+      // Keep the local revision check and removal in the same turn.
+      if (fingerprint(readFileSync(filename)) !== current.revision)
+        throw new PublicationConflict();
+      unlinkSync(filename);
+    }
+  } catch (error) {
+    if (hasCode(error, "ENOENT")) return;
+    if (error instanceof BlobPreconditionFailedError)
+      throw new PublicationConflict();
+    throw error;
+  }
 }
 
 export async function download(resource: UploadedFile) {

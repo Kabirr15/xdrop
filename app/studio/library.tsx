@@ -4,6 +4,9 @@ import { useActionState, useState } from "react";
 import type { LibraryEntry } from "../../lib/published";
 import { manageResource } from "./actions";
 import { ResourceLinks } from "./resource-links";
+import { SlideToConfirm } from "./slide-to-confirm";
+
+type Panel = "file" | "unpublish" | "delete";
 
 export function ResourceLibrary({ entries }: { entries: LibraryEntry[] }) {
   const [query, setQuery] = useState("");
@@ -56,13 +59,13 @@ export function ResourceLibrary({ entries }: { entries: LibraryEntry[] }) {
 
 function ResourceRow({ entry }: { entry: LibraryEntry }) {
   const [state, submit, busy] = useActionState(manageResource, {});
-  const [panel, setPanel] = useState<"file" | "unpublish">();
+  const [panel, setPanel] = useState<Panel>();
   const [editedRevision, setEditedRevision] = useState(entry.revision);
 
   // Close the editor when its resource changes, including after a successful save.
   const activePanel = editedRevision === entry.revision ? panel : undefined;
 
-  function togglePanel(next: "file" | "unpublish") {
+  function togglePanel(next: Panel) {
     setEditedRevision(entry.revision);
     setPanel(activePanel === next ? undefined : next);
   }
@@ -77,7 +80,11 @@ function ResourceRow({ entry }: { entry: LibraryEntry }) {
           </p>
         </div>
         <span className="library-status" data-unpublished={entry.unpublished}>
-          {entry.unpublished ? "Unpublished" : "Published"}
+          {entry.deleting
+            ? "Deletion pending"
+            : entry.unpublished
+              ? "Unpublished"
+              : "Published"}
         </span>
       </div>
       {entry.description && (
@@ -90,7 +97,7 @@ function ResourceRow({ entry }: { entry: LibraryEntry }) {
         {!entry.unpublished && (
           <ResourceLinks slug={"post-" + entry.id} compact />
         )}
-        {entry.kind === "file" && (
+        {entry.kind === "file" && !entry.deleting && (
           <button
             type="button"
             disabled={busy}
@@ -101,13 +108,39 @@ function ResourceRow({ entry }: { entry: LibraryEntry }) {
           </button>
         )}
         {entry.unpublished ? (
-          <form action={submit}>
-            <input type="hidden" name="id" value={entry.id} />
-            <input type="hidden" name="revision" value={entry.revision} />
-            <button name="intent" value="restore" disabled={busy}>
-              Republish
+          <>
+            {!entry.deleting && (
+              <form action={submit}>
+                <input type="hidden" name="id" value={entry.id} />
+                <input type="hidden" name="revision" value={entry.revision} />
+                <button name="intent" value="restore" disabled={busy}>
+                  Republish
+                </button>
+              </form>
+            )}
+            <button
+              type="button"
+              className="library-delete"
+              disabled={busy}
+              aria-expanded={activePanel === "delete"}
+              onClick={() => togglePanel("delete")}
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5" />
+              </svg>
+              {entry.deleting ? "Retry delete" : "Delete"}
             </button>
-          </form>
+          </>
         ) : (
           <button
             type="button"
@@ -119,7 +152,28 @@ function ResourceRow({ entry }: { entry: LibraryEntry }) {
           </button>
         )}
       </div>
-      {activePanel && (
+      {activePanel === "delete" && entry.unpublished && (
+        <form className="library-edit" action={submit}>
+          <input type="hidden" name="id" value={entry.id} />
+          <input type="hidden" name="revision" value={editedRevision} />
+          <input type="hidden" name="intent" value="delete" />
+          <p>
+            Permanently remove this resource
+            {entry.kind === "file" ? " and its uploaded file" : ""} from XDrop?
+          </p>
+          <div className="library-edit-controls">
+            <SlideToConfirm busy={busy} />
+            <button
+              type="button"
+              onClick={() => setPanel(undefined)}
+              disabled={busy}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {(activePanel === "file" || activePanel === "unpublish") && (
         <form className="library-edit" action={submit}>
           <input type="hidden" name="id" value={entry.id} />
           <input type="hidden" name="revision" value={editedRevision} />

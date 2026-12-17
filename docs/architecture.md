@@ -30,6 +30,7 @@ XDrop is one Next.js app with two entry points. Readers use the public homepage 
 - **List and search.** Studio reads publication records under `posts/`. Production listing follows Blob pagination and caps how many records it reads concurrently. The browser filters the returned metadata as you type.
 - **Replace a file.** The server uploads a new file under a unique key, then updates the existing post record with a revision check. Production uses the Blob ETag. Local development checks a hash of the current record. A stale edit asks the creator to refresh. The post ID and public slug stay stable, and the server attempts to remove the old file after the record points to the replacement.
 - **Change visibility.** Unpublish marks the record unavailable to lookup, direct page, and delivery routes. The record and current file remain in private storage. Republish clears that flag and restores the existing links.
+- **Delete.** Studio requires an unpublished record and checks its revision before locking it for deletion. It removes the uploaded file, then conditionally deletes the post record. If storage cleanup fails, Studio can retry from the locked record while keeping it unpublished.
 
 ## Why this stack
 

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { catalog } from "../../lib/server";
 import { parsePost } from "../../lib";
 import {
+  deletePublication,
   findPublication,
   PublicationConflict,
   PublicationMissing,
@@ -14,7 +15,12 @@ import {
 } from "../../lib/published";
 import { signIn, signOut, signedIn } from "../../lib/studio-session";
 
-export type FormState = { error?: string; slug?: string; title?: string };
+export type FormState = {
+  error?: string;
+  slug?: string;
+  title?: string;
+  receiptId?: string;
+};
 export async function login(_: FormState, data: FormData): Promise<FormState> {
   const password = data.get("password");
   if (typeof password !== "string" || !(await signIn(password)))
@@ -78,7 +84,7 @@ export async function publishResource(
       return { error: "This post already has a resource." };
     await publish({ id, title, description }, input);
     revalidatePath("/studio");
-    return { slug: "post-" + id, title };
+    return { slug: "post-" + id, title, receiptId: crypto.randomUUID() };
   } catch {
     return {
       error:
@@ -121,6 +127,9 @@ export async function manageResource(
       const unpublished = intent === "unpublish";
       await updatePublication(id, revision, { unpublished });
       message = unpublished ? "Resource unpublished." : "Resource republished.";
+    } else if (intent === "delete") {
+      await deletePublication(id, revision);
+      message = "Resource deleted.";
     } else {
       return { error: "Choose a resource action." };
     }
@@ -128,6 +137,7 @@ export async function manageResource(
     revalidatePath("/kit/post-" + id);
     return { message };
   } catch (error) {
+    if (intent === "delete") revalidatePath("/studio");
     if (error instanceof PublicationConflict)
       return { error: "This resource changed. Refresh Studio and try again." };
     if (error instanceof PublicationMissing)

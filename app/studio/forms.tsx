@@ -127,11 +127,11 @@ export function PublishForm() {
         <button className="primary" disabled={busy || tooLarge}>
           {busy ? "Publishing…" : "Publish resource"}
         </button>
-        {state.slug && state.slug !== dismissedReceipt && (
+        {state.receiptId && state.receiptId !== dismissedReceipt && (
           <PublishTicket
-            key={state.slug}
+            key={state.receiptId}
             title={state.title}
-            onDismiss={() => setDismissedReceipt(state.slug)}
+            onDismiss={() => setDismissedReceipt(state.receiptId)}
           />
         )}
         {state.slug && <PublishedLink key={state.slug} slug={state.slug} />}

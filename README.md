@@ -65,6 +65,7 @@ The **Resource library** lists records published through Studio. Search by title
 - **Replace file** uploads a new file for an existing resource. Its post mapping and public URL stay the same.
 - **Unpublish** blocks the post lookup, direct resource page, and download. Studio keeps the record and current file in private storage.
 - **Republish** restores public access through the same post URL and direct link.
+- **Delete** appears after unpublishing. Slide to confirm or select **Confirm permanent deletion**. XDrop removes the post mapping and any file you uploaded. An external resource stays on its original host.
 
 The 4 MB upload limit also applies to replacements.
 
