@@ -5,11 +5,14 @@ import Action from "./action";
 export default function Finder() {
   const input = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
+  const pendingLookup = useRef<AbortController>(null);
   const [error, message] = useState("");
   const [busy, loading] = useState(false);
   const [kit, result] = useState<Details>();
   function reset() {
     generation.current++;
+    pendingLookup.current?.abort();
+    pendingLookup.current = null;
     loading(false);
     message("");
     result(undefined);
@@ -31,7 +34,7 @@ export default function Finder() {
   }
   async function find(event: React.FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (pendingLookup.current) return;
     reset();
     const version = generation.current;
     const url = input.current!.value;
@@ -42,6 +45,7 @@ export default function Finder() {
     }
     loading(true);
     const controller = new AbortController();
+    pendingLookup.current = controller;
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch("/api/lookup", {
@@ -65,7 +69,10 @@ export default function Finder() {
         message("Couldn’t check that link. Try again.");
     } finally {
       clearTimeout(timer);
-      if (version === generation.current) loading(false);
+      if (pendingLookup.current === controller) {
+        pendingLookup.current = null;
+        loading(false);
+      }
     }
   }
   return (
