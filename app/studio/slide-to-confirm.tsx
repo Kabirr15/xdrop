@@ -1,11 +1,14 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+
+const restingPosition = { travel: 0, moved: 0 };
 
 export function SlideToConfirm({ busy }: { busy: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const grab = useRef<{ id: number; start: number } | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [{ travel, moved }, setPosition] = useState(restingPosition);
+  const progress = travel > 0 ? moved / travel : 0;
 
   function position(event: PointerEvent<HTMLDivElement>) {
     const travel = Math.max(
@@ -19,16 +22,24 @@ export function SlideToConfirm({ busy }: { busy: boolean }) {
   function reset(event: PointerEvent<HTMLDivElement>) {
     if (grab.current?.id !== event.pointerId) return;
     grab.current = null;
-    setOffset(0);
+    setPosition(restingPosition);
   }
 
   return (
     <div className="delete-confirm">
-      <div className="delete-slide" ref={track} aria-hidden="true">
+      <div
+        className="delete-slide"
+        ref={track}
+        aria-hidden="true"
+        data-busy={busy}
+        style={
+          { "--delete-progress": `${(busy ? 1 : progress) * 100}%` } as CSSProperties
+        }
+      >
         <span>{busy ? "Deleting…" : "Slide to delete"}</span>
         <div
           className="delete-slide-thumb"
-          style={{ transform: `translateX(${offset}px)` }}
+          style={{ transform: `translateX(${moved}px)` }}
           onPointerDown={(event) => {
             if (busy || grab.current || !event.isPrimary || event.button !== 0)
               return;
@@ -37,7 +48,7 @@ export function SlideToConfirm({ busy }: { busy: boolean }) {
           }}
           onPointerMove={(event) => {
             if (grab.current?.id === event.pointerId)
-              setOffset(position(event).moved);
+              setPosition(position(event));
           }}
           onPointerUp={(event) => {
             if (grab.current?.id !== event.pointerId) return;
